@@ -657,13 +657,23 @@ function openShul(id){
 }
 
 // ---------- header ----------
+// מספר בגימטריה (1–30): 13 → י״ג, 15 → ט״ו, 16 → ט״ז
+function hebNum(n){
+  const ones=["","א","ב","ג","ד","ה","ו","ז","ח","ט"], tens=["","י","כ","ל"];
+  let t = n===15?"טו" : n===16?"טז" : tens[Math.floor(n/10)]+ones[n%10];
+  return t.length>1 ? t.slice(0,-1)+"״"+t.slice(-1) : t+"׳";
+}
 function greet(){ const h=new Date().getHours(); return h<5?"לילה טוב":h<12?"בוקר טוב":h<17?"צהריים טובים":h<20?"ערב טוב":"לילה טוב"; }
 function tickHeader(){
   const n=new Date();
   document.getElementById("clock").textContent = n.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
   document.getElementById("greet").textContent = `נץ החמה ${fromMin(zmanim().netz)}`;
   const greg = n.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"});
-  let heb=""; try{ heb = n.toLocaleDateString("he-IL-u-ca-hebrew",{day:"numeric",month:"long"}); }catch(e){}
+  let heb=""; try{
+    const parts=new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long"}).formatToParts(n);
+    const day=+parts.find(x=>x.type==="day").value, month=parts.find(x=>x.type==="month").value;
+    heb = `${hebNum(day)} ${month.startsWith("ב")?month:"ב"+month}`;
+  }catch(e){}
   document.getElementById("dates").innerHTML = esc(greg) + (heb ? `<span class="heb"><span class="sep"> · </span>${esc(heb)}</span>` : "");
 }
 (function makeStars(){
