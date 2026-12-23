@@ -38,7 +38,7 @@ const SYNAGOGUES = [
   { name: "אהבת השם", address: "ברקת 17", weekday: { shacharit: [T(NETZ)] } },
   { name: "אהבת ישראל", address: "אילת 18", weekday: { shacharit: [T("06:10")] } },
   { name: "אוהל בן שלום", address: "בילו 20", weekday: { shacharit: [T("04:50")] } },
-  { name: "אור בנימין ומזל", address: "מונטיפיורי 47", weekday: { shacharit: [T("06:10", "קורבנות"), T("06:20", "הודו")], mincha: [T("shkia-15", "מנחה וערבית ברצף")] } },
+  { name: "אור בנימין ומזל", address: "מונטיפיורי 47", weekday: { shacharit: [T("06:10", "קורבנות · הודו ב-06:20")], mincha: [T("shkia-15", "מנחה וערבית ברצף")] } },
   { name: "אור דניאל", address: "עוזי נרקיס 4", weekday: { shacharit: [T("08:00", "הודו")] } },
   { name: "אור הרשב״י", address: "בית לחם 7", weekday: { shacharit: [T(NETZ)] } },
   { name: "אור התורה", address: "יפה ירקוני 11", notes: "קומה 1-", weekday: { shacharit: [
@@ -85,7 +85,7 @@ const SYNAGOGUES = [
   { name: "ואהבת – בית דוד", address: "ברקת 19", weekday: { shacharit: [T(NETZ)], arvit: [T("20:00")] } },
   { name: "זכור לאברהם", address: "ורבורג 7", weekday: { shacharit: [T(NETZ)], mincha: [T("13:15")] }, friday: { mincha: [T("13:15")] } },
   { name: "זכור לאברהם", address: "מפרץ שלמה 100", notes: "קומה 1", weekday: { shacharit: [T(ALOT, "הודו")] } },
-  { name: "זכרון קדושים", address: "הצפירה 5", weekday: { shacharit: [T("06:45"), T("07:00", "הודו")] } },
+  { name: "זכרון קדושים", address: "הצפירה 5", weekday: { shacharit: [T("06:45", "הודו ב-07:00")] } },
 
   // ---------- ח ----------
   { name: "חב״ד", address: "שדרות ירושלים 156", weekday: { shacharit: [T("06:30")] } },
@@ -107,7 +107,7 @@ const SYNAGOGUES = [
   { name: "מאור ישראל", address: "מבצע סיני 9", weekday: { shacharit: [T("09:00")] } },
   { name: "מאיר עיניים", address: "משעול הפז 17", weekday: { shacharit: [T(NETZ), T("08:00", "הודו")], mincha: [T("13:00")], arvit: [T("20:00")] } },
   { name: "מגן דוד", address: "הופיין 17", weekday: { shacharit: [T(NETZ), T("06:00"), T("07:30"), T("08:30", "הודו")], mincha: [T("plag-25")], arvit: [T("19:00"), T("21:50")] }, friday: { mincha: [T("12:15")] } },
-  { name: "מזמור לדוד", address: "אריק איינשטיין 7", weekday: { shacharit: [T("05:45", "קורבנות"), T("06:00", "הודו")], mincha: [T("13:00"), T("shkia-45", "מנחה וערבית ברצף · בערך")] } },
+  { name: "מזמור לדוד", address: "אריק איינשטיין 7", weekday: { shacharit: [T("05:45", "קורבנות · הודו ב-06:00")], mincha: [T("13:00"), T("shkia-45", "מנחה וערבית ברצף · בערך")] } },
   { name: "מחנה אפרים", address: "הסנהדרין 21", weekday: { shacharit: [T("07:00")] } },
   { name: "מטה משה", address: "החרצית 5", weekday: { shacharit: [T(NETZ), T("07:45", "הודו")], arvit: [T("21:15")] } },
   { name: "מישרים", address: "שמעיה 8", weekday: { shacharit: [T("06:00")] } },
@@ -145,7 +145,7 @@ const SYNAGOGUES = [
   { name: "רבן יוחנן בן זכאי", alias: "ריב״ז ריב\"ז", address: "סעדיה גאון 18", weekday: { shacharit: [T("04:45"), T("06:00")], arvit: [T("21:15")] } },
   { name: "רשב״י", address: "בית לחם 9", weekday: { shacharit: [T(NETZ)], mincha: [T("shkia-20", "מנחה וערבית ברצף")], arvit: [T("21:15", "ימים א׳–ד׳", [0, 1, 2, 3])] } },
   { name: "שח״ל", address: "חומה ומגדל 18", weekday: { shacharit: [T("06:40", "הודו")] } },
-  { name: "שער השמיים", address: "עין גדי 18", weekday: { shacharit: [T("06:35", "קורבנות"), T("06:45")] } },
+  { name: "שער השמיים", address: "עין גדי 18", weekday: { shacharit: [T("06:35", "קורבנות · הודו ב-06:45")] } },
   { name: "שערי ציון", address: "הנביאים 5", weekday: { shacharit: [T(NETZ), T("06:05")] } },
   { name: "שערי רצון", address: "ביאליק 29", weekday: { shacharit: [T("05:50"), T("07:00", "הודו")] } },
   { name: "תורת משה חיים", address: "אבן עזרא 3", weekday: { shacharit: [T(NETZ), T("07:30")], mincha: [T("13:00")], arvit: [T("19:00"), T("20:00"), T("22:15")] } },
