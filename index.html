@@ -164,6 +164,21 @@
   .filterBtn.on{border-color:var(--gold);background:rgba(212,175,55,.1)}
   .filterBtn .badge{position:absolute;top:-6px;left:-6px;width:19px;height:19px;border-radius:50%;background:var(--gold-grad);color:#14100a;font-size:11px;font-weight:800;display:none;place-items:center}
   .filterBtn.has .badge{display:grid}
+  #nearBar:empty{display:none}
+  #nearBar{margin-top:10px}
+  .nearSug{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed rgba(212,175,55,.55);background:rgba(212,175,55,.07);
+    color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;text-align:start}
+  .nearSug svg{width:17px;height:17px;color:var(--gold);flex-shrink:0}
+  .nearSug b{color:var(--shach)}
+  .nearOn{display:flex;align-items:center;gap:10px;border-radius:12px;padding:9px 12px;font-size:14px;
+    background:var(--gold-grad);color:#14100a;box-shadow:0 4px 14px rgba(212,175,55,.3)}
+  .nearOn svg{width:17px;height:17px;flex-shrink:0}
+  .nearOn span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nearOn button{border:0;background:rgba(0,0,0,.14);color:#14100a;border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px}
+  .nearMsg{font-size:13.5px;color:var(--muted);padding:4px 2px}
+  .dist{font-weight:700;color:var(--shach)}
+  .filterBtn.busy svg{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
   .more{display:grid;grid-template-columns:1fr;gap:8px;overflow:hidden;max-height:0;transition:max-height .3s,margin .3s}
   .more.open{max-height:80px;margin-top:10px}
   .sel{appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c9a030' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat left 12px center;font-size:14.5px}
@@ -348,16 +363,13 @@
       <div class="search">
         <label class="field">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="q" type="search" placeholder="חיפוש לפי שם בית כנסת או רחוב" autocomplete="off">
+          <input id="q" type="search" enterkeyhint="search" placeholder="שם בית כנסת, רחוב או כתובת" autocomplete="off">
         </label>
-        <button class="filterBtn" id="filterBtn" aria-label="סינון">
-          <span class="badge" id="fcount"></span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <button class="filterBtn" id="locBtn" aria-label="בתי כנסת קרובים אליי" title="בתי כנסת קרובים אליי">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
         </button>
       </div>
-      <div class="more" id="more">
-        <select class="sel" id="hood"><option value="">כל השכונות</option></select>
-      </div>
+      <div id="nearBar"></div>
     </div>
   </div>
 
@@ -382,6 +394,7 @@
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 
 <script src="data.js"></script>
+<script src="geo.js"></script>
 <script>
 // ---------- icons ----------
 const ICON = {
@@ -413,9 +426,9 @@ const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">
 const pv = p => `--c:${PRAYERS[p].c};--cb:${PRAYERS[p].cb}`;
 const fmtIn = diff => diff<=0?"עכשיו":diff<60?`בעוד ${diff} דק׳`:`בעוד ${Math.floor(diff/60)} ש׳ ${diff%60?`ו-${diff%60} דק׳`:""}`;
 const cityOf = s => s.city || "חולון";
-const fullAddr = s => `${s.address}${s.area?`, ${s.area}`:""}${s.city?`, ${s.city}`:""}`;
+const fullAddr = s => `${s.address}${s.city?`, ${s.city}`:""}`;
 
-const state = { day: todayType(), prayer:"all", q:"", hood:"", view:"time", more:false };
+const state = { day: todayType(), prayer:"all", q:"", view:"time", near:null, nearMsg:"" };
 SYNAGOGUES.forEach((s,i)=>s.id=i);
 
 // ---------- zmanim: לפי שיטת לוח "אור החיים" ----------
@@ -486,11 +499,67 @@ function items(s, day, p, dayNum, date){
   return rawItems(s,day,p).filter(it=>!it.days||dayNum==null||it.days.includes(dayNum)).map(it=>resolve(it,date,p))
     .sort((a,b)=>a.min-b.min);
 }
+// ---------- distance / near search ----------
+const geoOf = s => (typeof GEO!=="undefined" && GEO[`${s.address}|${cityOf(s)}`]) || null;
+function distM(a,b){ const R=6371e3, r=Math.PI/180, dLa=(b[0]-a[0])*r, dLo=(b[1]-a[1])*r;
+  const h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+const fmtDist = m => m<1000 ? `${Math.round(m/10)*10} מ׳` : `${(m/1000).toFixed(1)} ק״מ`;
+const NEAR_RADIUS=1000, NEAR_MIN=8;
 function filtered(){
+  if(state.near){
+    const c=[state.near.lat,state.near.lng];
+    const all=SYNAGOGUES.map(s=>{const g=geoOf(s); s._dist=g?distM(c,g):null; return s;}).filter(s=>s._dist!=null)
+      .sort((a,b)=>a._dist-b._dist);
+    const inR=all.filter(s=>s._dist<=NEAR_RADIUS);
+    return inR.length>=NEAR_MIN ? inR : all.slice(0,NEAR_MIN);
+  }
+  SYNAGOGUES.forEach(s=>s._dist=null);
   const q=state.q.trim();
-  return SYNAGOGUES.filter(s =>
-    (!state.hood || s.area===state.hood) &&
-    (!q || [s.name,s.alias,s.address,s.area,s.notes].join(" ").includes(q)));
+  return SYNAGOGUES.filter(s => !q || [s.name,s.alias,s.address,s.notes].join(" ").includes(q));
+}
+const distTxt = s => s._dist!=null ? `<span class="dist">${fmtDist(s._dist)}</span> · ` : "";
+async function geocode(text){
+  const t=text.replace(/״/g,'"').replace(/׳/g,"'").replace(/,?\s*חולון\s*$/,"").trim();
+  const m=t.match(/^(.*?)\s+(\d+)\s*$/);
+  const tries = m ? [{street:`${m[2]} ${m[1]}`,city:"חולון"},{street:m[1],city:"חולון"}] : [{street:t,city:"חולון"},{q:`${t}, חולון`}];
+  for(const p of tries){
+    const u=new URL("https://nominatim.openstreetmap.org/search");
+    Object.entries({...p,format:"json",limit:1,countrycodes:"il","accept-language":"he"}).forEach(([k,v])=>u.searchParams.set(k,v));
+    const j=await (await fetch(u)).json();
+    if(j[0]) return {lat:+j[0].lat, lng:+j[0].lon};
+  }
+  return null;
+}
+async function searchNear(){
+  const text=state.q.trim(); if(!text) return;
+  state.nearMsg="מחפש את הכתובת…"; renderNearBar();
+  try{
+    const r=await geocode(text);
+    if(!r){ state.nearMsg=`לא מצאנו את הכתובת „${text}” בחולון. נסו רחוב ומספר, למשל „סוקולוב 30”`; renderNearBar(); return; }
+    state.near={...r,label:text}; state.nearMsg=""; state.view="shul"; renderAll(); scrollToList();
+  }catch(e){ state.nearMsg="אין חיבור לאינטרנט – לא ניתן לחפש כתובת כרגע"; renderNearBar(); }
+}
+function nearMe(){
+  const b=document.getElementById("locBtn");
+  if(!navigator.geolocation){ state.nearMsg="הדפדפן לא תומך באיתור מיקום"; renderNearBar(); return; }
+  b.classList.add("busy"); state.nearMsg="מאתר את המיקום שלך…"; renderNearBar();
+  navigator.geolocation.getCurrentPosition(pos=>{
+    b.classList.remove("busy");
+    state.near={lat:pos.coords.latitude,lng:pos.coords.longitude,label:"המיקום שלך"}; state.nearMsg=""; state.view="shul";
+    renderAll(); scrollToList();
+  },()=>{ b.classList.remove("busy"); state.nearMsg="לא הצלחנו לאתר מיקום. אפשר לאשר הרשאת מיקום או להקליד כתובת"; renderNearBar(); },
+  {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+function clearNear(){ state.near=null; state.nearMsg=""; state.q=""; document.getElementById("q").value=""; renderAll(); }
+function scrollToList(){ const el=document.getElementById("listTitle"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); }
+const PIN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`;
+function renderNearBar(){
+  const el=document.getElementById("nearBar"), q=state.q.trim();
+  document.getElementById("locBtn").classList.toggle("on",!!state.near && state.near.label==="המיקום שלך");
+  if(state.near) el.innerHTML=`<div class="nearOn">${PIN}<span>בתי כנסת קרובים ל<b>${esc(state.near.label)}</b></span><button id="nearClear">ביטול</button></div>`;
+  else if(state.nearMsg) el.innerHTML=`<div class="nearMsg">${esc(state.nearMsg)}</div>`;
+  else if(q.length>=2) el.innerHTML=`<button class="nearSug" id="nearGo">${PIN}<span>הצג בתי כנסת קרובים לכתובת <b>„${esc(q)}”</b></span></button>`;
+  else el.innerHTML="";
 }
 function slots(list, day, dayNum=dayNumFor(day), date=new Date()){
   const out=[];
@@ -554,9 +623,7 @@ function renderAll(){
     .map(([k,l])=>`<button class="chip ${state.prayer===k?"on":""}" data-p="${k}">${ICON[k]}${l}</button>`).join("");
   document.querySelectorAll("#viewTabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===state.view));
   requestAnimationFrame(()=>{ moveThumb(document.getElementById("dayTabs")); moveThumb(document.getElementById("viewTabs")); });
-  const fc=state.hood?1:0;
-  const fb=document.getElementById("filterBtn"); fb.classList.toggle("has",fc>0); fb.classList.toggle("on",state.more); document.getElementById("fcount").textContent=fc;
-  document.getElementById("more").classList.toggle("open",state.more);
+  renderNearBar();
 
   renderHero();
 
@@ -591,7 +658,7 @@ function renderAll(){
         const past=isToday&&x.min<now, soon=isToday&&!past&&x.min-now<=30;
         return line+`<div class="slot ${past?"past":""} ${soon?"soon":""}" data-id="${x.s.id}">
           <div class="t">${x.time}</div>
-          <div class="info"><div class="n">${esc(x.s.name)}</div><div class="m">${noteChips(x)}${esc(fullAddr(x.s))}</div></div>
+          <div class="info"><div class="n">${esc(x.s.name)}</div><div class="m">${noteChips(x)}${distTxt(x.s)}${esc(fullAddr(x.s))}</div></div>
           ${ICON.chev}
         </div>`;
       }).join("");
@@ -608,7 +675,7 @@ function renderAll(){
     if(!withTimes.length){ el.innerHTML=empty(); return; }
     el.innerHTML = `<div class="cards">${withTimes.map(({s,ps},i)=>{
       const lines=ps.map(({p,its})=>`<div class="pline" style="${pv(p)}"><div class="ic" title="${PRAYERS[p].label}">${ICON[p]}</div><div class="times">${its.map(x=>`<span class="${isToday&&x.min<now?"past":""}" title="${esc([x.klabel,x.note].filter(Boolean).join(" · "))}">${x.time}${x.klabel?` <i>${esc(x.klabel)}</i>`:""}${x.note?` <i>${esc(x.note)}</i>`:""}</span>`).join("")}</div></div>`).join("");
-      const tags=[s.area&&`<span class="tag gold">${esc(s.area)}</span>`, s.notes&&`<span class="tag">${esc(s.notes)}</span>`].filter(Boolean).join("");
+      const tags=[s._dist!=null&&`<span class="tag gold">📍 ${fmtDist(s._dist)}</span>`, s.notes&&`<span class="tag">${esc(s.notes)}</span>`].filter(Boolean).join("");
       return `<div class="card fade" style="animation-delay:${Math.min(i,12)*30}ms" data-id="${s.id}">
         <div class="card-h"><div class="av">${esc([...s.name][0]||"ב")}</div>
           <div style="min-width:0"><div class="n">${esc(s.name)}</div><div class="m">${ICON.pin}${esc(s.address)}</div></div></div>
@@ -618,7 +685,7 @@ function renderAll(){
   }
 }
 function empty(){
-  const searching = state.q.trim() || state.hood;
+  const searching = state.q.trim() || state.near;
   if(searching) return `<div class="empty fade"><div class="big">🔍</div>לא נמצאו מניינים לפי החיפוש<br><small>נסו לשנות את החיפוש או את הסינון</small></div>`;
   const what = state.day==="shabbat" ? "זמני שבת" : state.prayer!=="all" ? `זמני ${PRAYERS[state.prayer].label}` : "הזמנים ליום זה";
   return `<div class="empty fade"><div class="big">🕍</div>${what} יעודכנו בקרוב<br><small>אנחנו אוספים את הזמנים מבתי הכנסת בעיר</small></div>`;
@@ -638,7 +705,7 @@ function openShul(id){
     const isCur = day===cur || (day==="weekday" && cur==="friday" && !(s.friday||{}).shacharit);
     return `<div class="dayblock ${isCur?"cur":""}"><h4>${label}${isCur?' <span class="tag gold">היום</span>':""}</h4><div class="plines" style="margin-top:0">${lines}</div></div>`;
   }).join("");
-  const tags=[s.area,s.notes].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("");
+  const tags=[s._dist!=null&&`📍 ${fmtDist(s._dist)}`, s.notes].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("");
   document.getElementById("sheet").innerHTML=`
     <div class="sh-top">
       <div class="grab"></div>
@@ -688,9 +755,10 @@ function closeSheet(){ document.getElementById("ov").classList.remove("show"); d
 document.getElementById("dayTabs").onclick=e=>{const b=e.target.closest("button"); if(b){state.day=b.dataset.day; renderAll();}};
 document.getElementById("prayerChips").onclick=e=>{const b=e.target.closest(".chip"); if(b){state.prayer=b.dataset.p; renderAll();}};
 document.getElementById("viewTabs").onclick=e=>{const b=e.target.closest("button"); if(b){state.view=b.dataset.v; renderAll();}};
-document.getElementById("filterBtn").onclick=()=>{state.more=!state.more; renderAll();};
-document.getElementById("q").oninput=e=>{state.q=e.target.value; renderAll();};
-document.getElementById("hood").onchange=e=>{state.hood=e.target.value; renderAll();};
+document.getElementById("locBtn").onclick=nearMe;
+document.getElementById("q").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.target.blur(); searchNear(); } });
+document.getElementById("nearBar").addEventListener("click",e=>{ if(e.target.closest("#nearGo")) searchNear(); if(e.target.closest("#nearClear")) clearNear(); });
+document.getElementById("q").oninput=e=>{state.q=e.target.value; state.near=null; state.nearMsg=""; renderAll();};
 document.body.addEventListener("click",e=>{const c=e.target.closest("[data-id]"); if(c && c.dataset.id!=="" && !c.closest(".sheet")) openShul(+c.dataset.id);});
 document.getElementById("ov").onclick=e=>{ if(e.target.id==="ov"||e.target.closest(".close")) closeSheet(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
@@ -716,15 +784,7 @@ document.getElementById("themeBtn").onclick=e=>{
 applyTheme(document.documentElement.dataset.theme);
 
 // ---------- init ----------
-function fillSelect(id, values){
-  const el=document.getElementById(id);
-  [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"he")).forEach(v=>{
-    const o=document.createElement("option"); o.value=v; o.textContent=v; el.appendChild(o);
-  });
-}
 document.getElementById("demo").hidden = !(typeof DEMO_DATA!=="undefined" && DEMO_DATA);
-fillSelect("hood", SYNAGOGUES.map(s=>s.area));
-document.getElementById("filterBtn").hidden = !SYNAGOGUES.some(s=>s.area);
 tickHeader(); renderAll();
 let lastMin=nowMin();
 setInterval(()=>{ tickCountdown(); const m=nowMin(); if(m!==lastMin){ lastMin=m; tickHeader(); renderAll(); } }, 1000);

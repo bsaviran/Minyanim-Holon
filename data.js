@@ -4,7 +4,7 @@
 //
 //  כל בית כנסת:
 //  {
-//    name: "שם", address: "רחוב ומספר", area: "שכונה (לא חובה)", notes: "הערה (לא חובה)",
+//    name: "שם", address: "רחוב ומספר", notes: "הערה (לא חובה)",
 //    weekday: { shacharit:[...], mincha:[...], arvit:[...] },   // שחרית א׳–ו׳, מנחה/ערבית א׳–ה׳
 //    friday:  { mincha:[...], arvit:[...] },                     // ערב שבת (שחרית נלקחת מימי חול)
 //    shabbat: { shacharit:[...], mincha:[...], arvit:[...] }
@@ -80,8 +80,8 @@ const SYNAGOGUES = [
   { name: "היכל משה", address: "שער ציון 25", weekday: { shacharit: [T("05:45"), T("07:15")] } },
   { name: "הליכות עולם", address: "דבורה הנביאה 5", weekday: { shacharit: [T(NETZ)], arvit: [T("21:00")] } },
   { name: "הרמב״ם", address: "הצרעה 3", weekday: { shacharit: [T(NETZ), T("08:15", "הודו")], arvit: [T("19:30")] } },
-  { name: "הרמב״ם", address: "השילוח 23", area: "קריית שרת", weekday: { shacharit: [T("05:30"), T("07:00")], mincha: [T("12:45", "אשרי"), T("13:00", "קומה 1- במקלט"), T("13:00", "קומה 2"), T("13:30", "קומה 3")] } },
-  { name: "הרמב״ם", address: "הרמב״ם", area: "תל גיבורים", weekday: { shacharit: [T("06:15", "הודו")] } },
+  { name: "הרמב״ם", address: "השילוח 23", weekday: { shacharit: [T("05:30"), T("07:00")], mincha: [T("12:45", "אשרי"), T("13:00", "קומה 1- במקלט"), T("13:00", "קומה 2"), T("13:30", "קומה 3")] } },
+  { name: "הרמב״ם", address: "הרמב״ם", notes: "תל גיבורים", weekday: { shacharit: [T("06:15", "הודו")] } },
   { name: "ואהבת – בית דוד", address: "ברקת 19", weekday: { shacharit: [T(NETZ)], arvit: [T("20:00")] } },
   { name: "זכור לאברהם", address: "ורבורג 7", weekday: { shacharit: [T(NETZ)], mincha: [T("13:15")] }, friday: { mincha: [T("13:15")] } },
   { name: "זכור לאברהם", address: "מפרץ שלמה 100", notes: "קומה 1", weekday: { shacharit: [T(ALOT, "הודו")] } },
@@ -193,7 +193,7 @@ const SYNAGOGUES = [
       mincha: [T("plag-25", "קומה ג׳")],
       arvit: [T("17:00"), T("19:00"), T("21:00"), T("21:15", "ימים ב׳–ג׳ בלבד", [1, 2])] } },
   { name: "אהבת שלום", address: "אריק לביא 2", weekday: { mincha: [T("plag-25"), T("shkia-15", "מנחה וערבית ברצף")] } },
-  { name: "תשמישי קדושה", address: "המרכז המסחרי", area: "קריית שרת", weekday: { mincha: [T("plag-25")] } },
+  { name: "תשמישי קדושה", address: "המרכז המסחרי", notes: "קריית שרת", weekday: { mincha: [T("plag-25")] } },
   { name: "רבי עקיבא 6", address: "רבי עקיבא 6", weekday: { mincha: [T("shkia-20", "מנחה וערבית ברצף")] } },
   { name: "אחים ורעים", address: "התחייה 14", weekday: { arvit: [T("20:10")] } },
   { name: "חצר בית השם", address: "דגניה 21", weekday: { arvit: [T("20:30")] } },
