@@ -530,14 +530,25 @@ async function geocode(text){
   }
   return null;
 }
-async function searchNear(){
+let nearReq=0, typeTimer=null;
+async function searchNear(auto=false){
   const text=state.q.trim(); if(!text) return;
-  state.nearMsg="מחפש את הכתובת…"; renderNearBar();
+  const id=++nearReq;
+  if(!auto){ state.nearMsg="מחפש את הכתובת…"; renderNearBar(); }
   try{
     const r=await geocode(text);
-    if(!r){ state.nearMsg=`לא מצאנו את הכתובת „${text}” בחולון. נסו רחוב ומספר, למשל „סוקולוב 30”`; renderNearBar(); return; }
-    state.near={...r,label:text}; state.nearMsg=""; state.view="shul"; renderAll(); scrollToList();
-  }catch(e){ state.nearMsg="אין חיבור לאינטרנט – לא ניתן לחפש כתובת כרגע"; renderNearBar(); }
+    if(id!==nearReq || state.q.trim()!==text) return;          // המשתמש המשיך להקליד
+    if(!r){ if(!auto){ state.nearMsg=`לא מצאנו את הכתובת „${text}” בחולון. נסו רחוב ומספר, למשל „סוקולוב 30”`; renderNearBar(); } return; }
+    state.near={...r,label:text}; state.nearMsg=""; state.view="shul"; renderAll(); if(!auto) scrollToList();
+  }catch(e){ if(!auto){ state.nearMsg="אין חיבור לאינטרנט – לא ניתן לחפש כתובת כרגע"; renderNearBar(); } }
+}
+// כשמפסיקים להקליד: אם אין בית כנסת בשם הזה – מחפשים אוטומטית לפי כתובת
+function onType(){
+  clearTimeout(typeTimer); nearReq++;
+  const q=state.q.trim();
+  if(q.length<3) return;
+  const nameHit=SYNAGOGUES.some(s=>[s.name,s.alias].join(" ").includes(q));
+  if(!nameHit) typeTimer=setTimeout(()=>searchNear(true),700);
 }
 function nearMe(){
   const b=document.getElementById("locBtn");
@@ -756,9 +767,9 @@ document.getElementById("dayTabs").onclick=e=>{const b=e.target.closest("button"
 document.getElementById("prayerChips").onclick=e=>{const b=e.target.closest(".chip"); if(b){state.prayer=b.dataset.p; renderAll();}};
 document.getElementById("viewTabs").onclick=e=>{const b=e.target.closest("button"); if(b){state.view=b.dataset.v; renderAll();}};
 document.getElementById("locBtn").onclick=nearMe;
-document.getElementById("q").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); e.target.blur(); searchNear(); } });
-document.getElementById("nearBar").addEventListener("click",e=>{ if(e.target.closest("#nearGo")) searchNear(); if(e.target.closest("#nearClear")) clearNear(); });
-document.getElementById("q").oninput=e=>{state.q=e.target.value; state.near=null; state.nearMsg=""; renderAll();};
+document.getElementById("q").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); clearTimeout(typeTimer); e.target.blur(); searchNear(); } });
+document.getElementById("nearBar").addEventListener("click",e=>{ if(e.target.closest("#nearGo")){ clearTimeout(typeTimer); searchNear(); } if(e.target.closest("#nearClear")) clearNear(); });
+document.getElementById("q").oninput=e=>{state.q=e.target.value; state.near=null; state.nearMsg=""; renderAll(); onType();};
 document.body.addEventListener("click",e=>{const c=e.target.closest("[data-id]"); if(c && c.dataset.id!=="" && !c.closest(".sheet")) openShul(+c.dataset.id);});
 document.getElementById("ov").onclick=e=>{ if(e.target.id==="ov"||e.target.closest(".close")) closeSheet(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
