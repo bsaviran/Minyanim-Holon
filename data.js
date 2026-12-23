@@ -109,7 +109,7 @@ const SYNAGOGUES = [
   { name: "מגן דוד", address: "הופיין 17", weekday: { shacharit: [T(NETZ), T("06:00"), T("07:30"), T("08:30", "הודו")], mincha: [T("plag-25")], arvit: [T("19:00"), T("21:50")] }, friday: { mincha: [T("12:15")] } },
   { name: "מזמור לדוד", address: "אריק איינשטיין 7", weekday: { shacharit: [T("05:45", "קורבנות · הודו ב-06:00")], mincha: [T("13:00"), T("shkia-45", "מנחה וערבית ברצף · בערך")] } },
   { name: "מחנה אפרים", address: "הסנהדרין 21", weekday: { shacharit: [T("07:00")] } },
-  { name: "מטה משה", address: "החרצית 5", weekday: { shacharit: [T(NETZ), T("07:45", "הודו")], arvit: [T("21:15")] } },
+  { name: "מטה משה", address: "החרצית 5", weekday: { shacharit: [T(NETZ), T("07:45", "הודו")], mincha: [T("16:20")], arvit: [T("17:00"), T("21:15")] } },
   { name: "מישרים", address: "שמעיה 8", weekday: { shacharit: [T("06:00")] } },
   { name: "מניין משפחת אליהו", address: "מפרץ שלמה 53", notes: "קומה 1", weekday: { shacharit: [T("06:00", "קורבנות")] } },
   { name: "מעודה", address: "הנביאים 68", weekday: { shacharit: [T("07:30")], mincha: [T("13:00")], arvit: [T("17:30")] }, friday: { mincha: [T("12:15")] } },
