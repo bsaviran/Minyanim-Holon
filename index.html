@@ -228,7 +228,7 @@
   .tg-h .ic svg{width:21px;height:21px}
   .tg-h h3{font-family:var(--serif);font-size:20px;font-weight:700}
   .tg-h small{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
-  .rows{padding:6px 10px 10px}
+  .rows{padding:6px 10px 10px;position:relative;max-height:min(62vh,560px);overflow-y:auto;scrollbar-width:thin}
   .slot{display:flex;align-items:center;gap:14px;padding:10px 8px;border-radius:14px;cursor:pointer;transition:background .15s;position:relative}
   .slot + .slot::before{content:"";position:absolute;top:0;right:90px;left:12px;height:1px;background:var(--line-2)}
   .slot:hover{background:var(--card-2)}
@@ -642,7 +642,7 @@ function tickCountdown(){
   el.textContent = h? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
 }
 
-function renderAll(){
+function renderAll(keepScroll=false){
   document.querySelectorAll("#dayTabs button").forEach(b=>{
     b.classList.toggle("on",b.dataset.day===state.day);
     b.innerHTML = DAY_SHORT[b.dataset.day] + (b.dataset.day===todayType()?' <span class="today">היום</span>':"");
@@ -678,6 +678,7 @@ function renderAll(){
     const groups=Object.keys(PRAYERS).map(p=>({p,items:all.filter(x=>x.p===p)})).filter(g=>g.items.length);
     if(isToday) groups.sort((a,b)=>(a.items.every(x=>x.min<now))-(b.items.every(x=>x.min<now)));  // תפילה שהסתיימה – לסוף
     if(!groups.length){ el.innerHTML=empty(); return; }
+    const saved={}; el.querySelectorAll(".rows").forEach(r=>saved[r.dataset.p]=r.scrollTop);
     el.innerHTML = groups.map((g,gi)=>{
       let nowPlaced=false;
       const rows = g.items.map(x=>{
@@ -691,11 +692,18 @@ function renderAll(){
         </div>`;
       }).join("");
       const l = isToday ? g.items.filter(x=>x.min>=now).length : g.items.length;
+      const gone = isToday ? g.items.length-l : 0;
       return `<section class="tgroup fade" style="${pv(g.p)};animation-delay:${gi*60}ms">
-        <div class="tg-h"><div class="ic">${ICON[g.p]}</div><div><h3>${PRAYERS[g.p].label}</h3><small>${!isToday?`${g.items.length} מניינים`:l?`עוד ${l} מניינים היום`:`הסתיימו להיום`}</small></div></div>
-        <div class="rows">${rows}</div>
+        <div class="tg-h"><div class="ic">${ICON[g.p]}</div><div><h3>${PRAYERS[g.p].label}</h3><small>${!isToday?`${g.items.length} מניינים`:l?`עוד ${l} מניינים היום${gone?` · ${gone} שעברו למעלה ↑`:""}`:`הסתיימו להיום`}</small></div></div>
+        <div class="rows" data-p="${g.p}">${rows}</div>
       </section>`;
     }).join("");
+    // הרשימה נפתחת על המניין הקרוב; גלילה למעלה מראה את אלה שעברו
+    el.querySelectorAll(".rows").forEach(r=>{
+      if(keepScroll && saved[r.dataset.p]!=null){ r.scrollTop=saved[r.dataset.p]; return; }
+      const first=r.querySelector(".nowline");
+      if(isToday && first) r.scrollTop=first.offsetTop-6;
+    });
   } else {
     const dn=dayNumFor(state.day);
     const withTimes=list.map(s=>({s,ps:Object.keys(PRAYERS).filter(p=>state.prayer==="all"||state.prayer===p).map(p=>({p,its:items(s,state.day,p,dn,new Date())})).filter(x=>x.its.length)}))
@@ -815,7 +823,7 @@ applyTheme(document.documentElement.dataset.theme);
 document.getElementById("demo").hidden = !(typeof DEMO_DATA!=="undefined" && DEMO_DATA);
 tickHeader(); renderAll();
 let lastMin=nowMin();
-setInterval(()=>{ tickCountdown(); const m=nowMin(); if(m!==lastMin){ lastMin=m; tickHeader(); renderAll(); } }, 1000);
+setInterval(()=>{ tickCountdown(); const m=nowMin(); if(m!==lastMin){ lastMin=m; tickHeader(); renderAll(true); } }, 1000);
 </script>
 </body>
 </html>
